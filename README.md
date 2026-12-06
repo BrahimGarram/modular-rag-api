@@ -9,7 +9,8 @@
 Les documents sont **découpés**, **vectorisés** et rangés dans une **base vectorielle**.
 À chaque question, le système retrouve les passages les plus pertinents et les donne à un **LLM**,
 qui rédige une réponse **sans rien inventer**, avec ses **sources**.
-Le LLM et le modèle d'embedding se changent **depuis le fichier `.env`**, sans toucher au code.
+Le projet est **indépendant du fournisseur d'IA** : Gemini est intégré par défaut, et Claude, GPT,
+Mistral ou un modèle local peuvent le remplacer **depuis le fichier `.env`**, sans modifier le pipeline.
 
 <br>
 
@@ -22,6 +23,7 @@ Le LLM et le modèle d'embedding se changent **depuis le fichier `.env`**, sans 
 ![LangChain](https://img.shields.io/badge/LangChain-Text%20Splitters-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white)
 
 ![Gemini](https://img.shields.io/badge/Google%20Gemini-LLM%20par%20d%C3%A9faut-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
+![Agnostic](https://img.shields.io/badge/LLM-Interchangeable-0EA5E9?style=for-the-badge&logo=openaigym&logoColor=white)
 ![Pattern](https://img.shields.io/badge/Design%20Pattern-Strategy%20%2B%20Factory-F7B93E?style=for-the-badge&logo=databricks&logoColor=black)
 ![Langue](https://img.shields.io/badge/Documents-Fran%C3%A7ais-EE1D52?style=for-the-badge&logo=googletranslate&logoColor=white)
 
@@ -29,7 +31,9 @@ Le LLM et le modèle d'embedding se changent **depuis le fichier `.env`**, sans 
 
 [Fonctionnalités](#-fonctionnalités) •
 [Fonctionnement](#-comment-ça-marche) •
+[Modèles](#-modèles-utilisés) •
 [Architecture](#%EF%B8%8F-architecture) •
+[Modèles](#-modèles-pris-en-charge) •
 [Installation](#-installation) •
 [Utilisation](#-utilisation) •
 [Ajouter un modèle](#-ajouter-un-modèle) •
@@ -134,6 +138,33 @@ Le bon passage arrive premier, avec une large avance sur les suivants.
 
 ---
 
+## 🤖 Modèles utilisés
+
+Le projet est **indépendant du fournisseur d'IA** (*provider-agnostic*). La version actuelle utilise
+**Google Gemini** pour la génération et **Sentence Transformers** pour les embeddings, mais ces choix ne sont
+pas figés dans le code : chaque modèle est encapsulé dans une classe dédiée et sélectionné via le fichier de
+configuration `.env`.
+
+Remplacer Gemini par un autre LLM (GPT d'OpenAI, Claude Opus d'Anthropic, Mistral, ou un modèle local avec
+Ollama) consiste uniquement à **ajouter une classe** implémentant l'interface commune, puis à **modifier une
+ligne de configuration**. Le pipeline RAG, l'API et les prompts restent inchangés.
+
+| Rôle | Modèle actuel | Alternatives compatibles avec l'architecture |
+|---|---|---|
+| 🧠 **LLM** (génération) | ![Gemini](https://img.shields.io/badge/Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white) `gemini-3.5-flash` | OpenAI GPT · Anthropic Claude Opus · Mistral · Llama via Ollama |
+| 🧮 **Embedding** (recherche) | ![Hugging Face](https://img.shields.io/badge/Sentence%20Transformers-FFD21E?logo=huggingface&logoColor=black) `paraphrase-multilingual-MiniLM-L12-v2` | `multilingual-e5` · `bge-m3` · Gemini Embedding · OpenAI Embeddings |
+
+```ini
+# .env : le choix du modèle se fait ici, sans modifier le code
+LLM_PROVIDER=gemini
+LLM_MODEL=gemini-3.5-flash
+```
+
+> ℹ️ Seul le fournisseur Gemini est implémenté à ce jour. L'ajout d'un nouveau fournisseur est décrit
+> dans la section [Ajouter un modèle](#-ajouter-un-modèle).
+
+---
+
 ## 🏗️ Architecture
 
 ```mermaid
@@ -178,8 +209,11 @@ classDiagram
     class GeminiLLM {
         +generer(prompt, system) str
     }
-    class OllamaLLM {
-        <<à venir>>
+    class AnthropicLLM {
+        <<extension>>
+    }
+    class OpenAILLM {
+        <<extension>>
     }
     class Embedder {
         <<abstract>>
@@ -194,7 +228,8 @@ classDiagram
     }
 
     LLM <|-- GeminiLLM
-    LLM <|-- OllamaLLM
+    LLM <|-- AnthropicLLM
+    LLM <|-- OpenAILLM
     Embedder <|-- SentenceTransformerEmbedder
 ```
 
@@ -219,6 +254,30 @@ classDiagram
 La collection enregistre aussi le **modèle d'embedding** utilisé et la mesure de distance (`cosine`).
 
 </details>
+
+---
+
+## 🤖 Modèles pris en charge
+
+La version actuelle s'appuie sur **Google Gemini** pour la génération. Ce choix n'est pas figé :
+le pipeline ne dépend que de l'interface abstraite `LLM`, et le fournisseur est sélectionné au démarrage
+à partir de la configuration (`config.py`, alimenté par le `.env`). Passer à **Claude Opus**, **GPT** ou à
+un modèle open source revient à ajouter une classe et à modifier deux variables, sans toucher au
+retrieval, aux prompts ni à l'API.
+
+| Fournisseur | Exemples de modèles | `LLM_PROVIDER` | Statut |
+|---|---|---|:-:|
+| ![Gemini](https://img.shields.io/badge/-Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white) | Gemini Flash, Gemini Pro | `gemini` | ✅ Intégré |
+| ![Claude](https://img.shields.io/badge/-Anthropic%20Claude-D97757?logo=anthropic&logoColor=white) | Claude Opus, Claude Sonnet | `anthropic` | 🧩 Extension prévue |
+| ![OpenAI](https://img.shields.io/badge/-OpenAI%20GPT-412991?logo=openai&logoColor=white) | Modèles GPT (ChatGPT) | `openai` | 🧩 Extension prévue |
+| ![Mistral](https://img.shields.io/badge/-Mistral%20AI-FA520F?logo=mistralai&logoColor=white) | Mistral Large, Mistral Small | `mistral` | 🧩 Extension prévue |
+| ![Ollama](https://img.shields.io/badge/-Ollama%20(local)-000000?logo=ollama&logoColor=white) | Llama, Qwen, Gemma | `ollama` | 🧩 Extension prévue |
+
+Le même principe s'applique aux **modèles d'embedding** (`EMBEDDING_PROVIDER`) : `sentence-transformers`
+est intégré, et une API d'embedding (Gemini, OpenAI, Mistral…) peut être ajoutée de la même façon.
+
+> 💡 Changer de **LLM** est immédiat. Changer de **modèle d'embedding** impose de relancer `ingest.py`,
+> car les vecteurs de deux modèles différents ne sont pas comparables.
 
 ---
 
@@ -362,34 +421,36 @@ python src/chunking.py   # affiche les chunks produits
 
 ## 🔌 Ajouter un modèle
 
-Exemple : utiliser **Ollama** (un LLM local) au lieu de Gemini.
+Exemple : remplacer Gemini par **Claude Opus** (Anthropic).
 
-**1.** Dans `src/llm.py`, créer la classe :
+**1.** Dans `src/llm.py`, créer une classe qui respecte l'interface `LLM` :
 
 ```python
-class OllamaLLM(LLM):
+class AnthropicLLM(LLM):
     def __init__(self, model_name: str):
         self.model_name = model_name
+        # créer ici le client du SDK Anthropic (clé ANTHROPIC_API_KEY dans le .env)
 
     def generer(self, prompt: str, system: str) -> str:
-        ...  # appel à Ollama
+        ...  # appel à l'API Claude, retourne le texte de la réponse
 ```
 
-**2.** L'ajouter à la factory :
+**2.** La déclarer dans la factory :
 
 ```python
 def creer_llm() -> LLM:
     if LLM_PROVIDER == "gemini":
         return GeminiLLM(LLM_MODEL, LLM_TEMPERATURE)
-    if LLM_PROVIDER == "ollama":
-        return OllamaLLM(LLM_MODEL)
+    if LLM_PROVIDER == "anthropic":
+        return AnthropicLLM(LLM_MODEL)
 ```
 
-**3.** Changer le `.env` :
+**3.** Modifier le `.env` :
 
 ```ini
-LLM_PROVIDER=ollama
-LLM_MODEL=llama3
+LLM_PROVIDER=anthropic
+LLM_MODEL=<nom du modèle Claude Opus>
+ANTHROPIC_API_KEY=ta_cle_ici
 ```
 
 Aucun autre fichier n'est modifié. Le principe est le même pour un nouveau modèle d'embedding dans `src/embedder.py`.
@@ -431,6 +492,7 @@ modular-rag-api/
 - [ ] ♻️ **Indexation incrémentale** : ne réindexer que les documents modifiés (empreinte du fichier)
 - [ ] 📄 **Support des PDF** avec `pypdf`
 - [ ] 🎯 **Reranker** pour reclasser finement les meilleurs chunks
+- [ ] 🤖 **Nouveaux fournisseurs de LLM** : Claude (Anthropic), GPT (OpenAI), Mistral
 - [ ] 🦙 **Fournisseur Ollama** pour un LLM 100 % local
 - [ ] 🧪 **Tests automatisés** et jeu de questions d'évaluation
 
