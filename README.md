@@ -510,7 +510,7 @@ modular-rag-api/
 
 <div align="center">
 
-Réalisé par **[Ton Nom](https://github.com/<ton-utilisateur>)**
+Réalisé par **[Brahim Garram](https://github.com/BrahimGarram)**
 
 <sub>Projet RAG · TechNova est une entreprise fictive créée pour la démonstration</sub>
 
