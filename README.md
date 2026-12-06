@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="Modular RAG" width="100%">
+<img src="banner.svg" alt="Modular RAG" width="100%">
 
 <br>
 
