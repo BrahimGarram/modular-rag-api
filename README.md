@@ -512,6 +512,6 @@ modular-rag-api/
 
 Réalisé par **[Brahim Garram](https://github.com/BrahimGarram)**
 
-<sub>Projet RAG · TechNova est une entreprise fictive créée pour la démonstration</sub>
+<sub>Projet RAG · TechNova est une entreprise de vente en ligne /sub>
 
 </div>
