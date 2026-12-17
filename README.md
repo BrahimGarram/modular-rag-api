@@ -138,7 +138,7 @@ flowchart LR
 
 <br>
 
-Question : **« Est-ce que je peux retourner des écouteurs ? »**
+Question : **« Est-ce que je peux retourner des écouteurs ? »** (sur le guide client de test, non inclus dans le dépôt)
 
 | Rang | Score | Chunk | Contenu |
 |:-:|:-:|---|---|
@@ -349,11 +349,24 @@ SCORE_MIN=0.0
 
 ### 4️⃣ Indexer les documents
 
-Place tes fichiers `.txt` dans `data/`, puis :
+Le dossier `data/` est vide dans le dépôt : **tes documents restent sur ta machine** et ne sont jamais envoyés sur GitHub
+(seul `data/.gitkeep` est versionné). Place tes fichiers `.txt` (encodés en UTF-8) dans `data/`, puis :
 
 ```bash
 python src/ingest.py
 ```
+
+```
+data/
+├── .gitkeep
+├── guide_client.txt      # tes documents
+├── faq.txt
+└── conditions_vente.txt
+```
+
+> [!NOTE]
+> Les exemples de ce README (`guide_technova.txt`) viennent d'un guide client d'une entreprise fictive,
+> utilisé pendant le développement et non inclus dans le dépôt.
 
 <img src="docs/divider.svg" width="100%" alt="">
 
@@ -488,8 +501,8 @@ Aucun autre fichier n'est modifié. Le principe est le même pour un nouveau mod
 
 ```
 modular-rag-api/
-├── data/
-│   └── guide_technova.txt   # document d'exemple (entreprise fictive)
+├── data/                    # tes documents .txt (non versionnés)
+│   └── .gitkeep
 ├── docs/
 │   ├── banner.svg
 │   └── divider.svg

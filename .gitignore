@@ -8,3 +8,5 @@ chroma_db/
 .idea/
 .vscode/
 *.log
+data/*
+!data/.gitkeep
